@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Chargement — Serveur</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  /* ===== PERSONNALISATION RAPIDE ===== */
+  --server-name: "ÉvolutionRP";
+  --server-tag: "DarkRP";
+
+  --bg-0:#0B111C;
+  --bg-1:#111828;
+  --panel:#151D2E;
+  --panel-2:#1B2438;
+  --line:#28324A;
+  --text:#EDEFF4;
+  --text-dim:#8B93A7;
+  --accent:#4FD1C5;
+  --accent-2:#6C7CFF;
+  --warn:#FFB454;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{
+  width:100%;height:100%;overflow:hidden;
+  background:var(--bg-0);
+  font-family:'Inter',sans-serif;
+  color:var(--text);
+}
+
+/* ---------- Skyline ---------- */
+#sky{
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse at 50% -10%, #1C2740 0%, transparent 55%),
+    linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 100%);
+  overflow:hidden;
+}
+.grid-scan{
+  position:absolute;inset:0;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px),
+                     linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size:64px 64px;
+  opacity:.15;
+  mask-image:linear-gradient(180deg, transparent 0%, black 60%, black 100%);
+}
+.skyline-layer{position:absolute;bottom:0;left:0;width:100%;display:flex;align-items:flex-end;}
+.skyline-back{opacity:.35;filter:blur(.5px);}
+.skyline-front{opacity:.9;}
+.building{position:relative;flex-shrink:0;}
+.building i{
+  position:absolute;display:block;width:3px;height:3px;background:var(--accent);
+  opacity:0;border-radius:1px;
+  animation:blink 6s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:0;}45%,55%{opacity:.9;}}
+.beacon{
+  position:absolute;left:50%;top:0;width:6px;height:6px;margin-left:-3px;margin-top:-3px;
+  border-radius:50%;background:var(--warn);
+  box-shadow:0 0 8px 2px var(--warn);
+  animation:pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:.3;transform:scale(.8);}50%{opacity:1;transform:scale(1.15);}}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  position:fixed;top:0;left:0;right:0;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:28px 40px;
+}
+.brand{display:flex;align-items:center;gap:12px;}
+.mark{
+  width:30px;height:30px;border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Space Grotesk',sans-serif;font-weight:700;color:#0B111C;font-size:15px;
+}
+.brand-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;letter-spacing:.02em;}
+.brand-tag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:.08em;}
+.status{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent);
+  letter-spacing:.1em;display:flex;align-items:center;gap:8px;
+}
+.status .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1.6s ease-in-out infinite;}
+
+/* ---------- District readout ---------- */
+.district-wrap{
+  position:fixed;top:96px;left:40px;
+  font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);
+  letter-spacing:.08em;
+}
+.district-wrap .coord{color:var(--text-dim);opacity:.6;display:block;margin-bottom:4px;}
+#district{color:var(--text);transition:opacity .4s ease;}
+
+/* ---------- Center title ---------- */
+.hero{
+  position:fixed;left:40px;bottom:190px;max-width:640px;
+}
+.hero .eyebrow{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.15em;
+  color:var(--accent);margin-bottom:14px;text-transform:uppercase;
+}
+.hero h1{
+  font-family:'Space Grotesk',sans-serif;font-weight:700;
+  font-size:clamp(32px,4.4vw,54px);line-height:1.05;letter-spacing:-.01em;
+}
+
+/* ---------- Console / progress ---------- */
+.console{
+  position:fixed;left:40px;right:40px;bottom:40px;
+  background:linear-gradient(180deg,var(--panel),var(--panel-2));
+  border:1px solid var(--line);border-radius:14px;
+  padding:22px 26px;backdrop-filter:blur(6px);
+}
+.console-row{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-family:'IBM Plex Mono',monospace;
+}
+.console-row .label{font-size:11px;letter-spacing:.1em;color:var(--text-dim);}
+.console-row .value{font-size:13px;color:var(--accent);font-weight:500;}
+.bar{
+  margin:12px 0 14px 0;height:6px;border-radius:4px;background:var(--bg-0);
+  border:1px solid var(--line);overflow:hidden;position:relative;
+}
+.bar-fill{
+  height:100%;width:0%;border-radius:4px;
+  background:linear-gradient(90deg,var(--accent-2),var(--accent));
+  transition:width .35s ease;
+  box-shadow:0 0 12px 0 rgba(79,209,197,.5);
+}
+.console-row.small{font-size:11px;color:var(--text-dim);}
+.console-row.small #fileName{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%;
+}
+.tip-row{
+  margin-top:16px;padding-top:14px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--text-dim);display:flex;gap:10px;align-items:flex-start;
+}
+.tip-row b{color:var(--accent);font-family:'IBM Plex Mono',monospace;font-size:11px;flex-shrink:0;}
+
+@media (max-width:760px){
+  .hero{left:24px;right:24px;bottom:170px;}
+  .console{left:24px;right:24px;}
+  .topbar{padding:20px 24px;}
+}
+</style>
+</head>
+<body>
+
+<div id="sky">
+  <div class="grid-scan"></div>
+  <div class="skyline-layer skyline-back" id="skyBack"></div>
+  <div class="skyline-layer skyline-front" id="skyFront"></div>
+</div>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="mark">C</div>
+    <div>
+      <div class="brand-name" id="brandName">ÉVOLUTIONRP</div>
+      <div class="brand-tag" id="brandTag">DARKRP</div>
+    </div>
+  </div>
+  <div class="status"><span class="dot"></span><span id="statusText">CONNEXION EN COURS</span></div>
+</div>
+
+<div class="district-wrap">
+  <span class="coord">SECTEUR ACTIF</span>
+  <span id="district">CENTRE-VILLE</span>
+</div>
+
+<div class="hero">
+  <div class="eyebrow">Synchronisation de la ville</div>
+  <h1>Chargement de<br>votre expérience RP.</h1>
+</div>
+
+<div class="console">
+  <div class="console-row">
+    <span class="label">SYNCHRONISATION</span>
+    <span class="value" id="pct">0%</span>
+  </div>
+  <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+  <div class="console-row small">
+    <span id="fileName">En attente des données du serveur…</span>
+    <span id="fileCount">0 / 0</span>
+  </div>
+  <div class="tip-row">
+    <b>ASTUCE</b>
+    <span id="tip">Restez dans votre personnage : le RP fait vivre la ville.</span>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   PERSONNALISATION
+   ========================================================= */
+document.getElementById('brandName').textContent = "ÉVOLUTIONRP";
+document.getElementById('brandTag').textContent  = "DARKRP";
+
+var DISTRICTS = ["CENTRE-VILLE","ZONE INDUSTRIELLE","MAIRIE","QUARTIER DES AFFAIRES","POSTE DE POLICE","PORT"];
+var TIPS = [
+  "Restez dans votre personnage : le RP fait vivre la ville.",
+  "Utilisez /report pour signaler un comportement abusif aux admins.",
+  "La corruption d'un fonctionnaire est un crime passible d'arrestation.",
+  "Rejoignez le Discord du serveur pour suivre les mises à jour.",
+  "Un vol ou une agression nécessite toujours un motif RP valable.",
+  "Consultez le règlement complet avec /rules en jeu."
+];
+
+/* =========================================================
+   SKYLINE PROCÉDURALE
+   ========================================================= */
+function buildSkyline(container, count, minH, maxH, hue){
+  var frag = document.createDocumentFragment();
+  var w = window.innerWidth / count;
+  for(var i=0;i<count;i++){
+    var b = document.createElement('div');
+    var h = minH + Math.random()*(maxH-minH);
+    b.className = 'building';
+    b.style.width = (w*0.72)+'px';
+    b.style.height = h+'px';
+    b.style.marginLeft = (w*0.28)+'px';
+    b.style.background = 'linear-gradient(180deg, '+hue+'2 0%, '+hue+'1 100%)';
+    b.style.borderTop = '1px solid rgba(79,209,197,0.15)';
+
+    var winCols = Math.max(2, Math.floor(w/14));
+    var winRows = Math.max(3, Math.floor(h/18));
+    for(var r=0;r<winRows;r++){
+      for(var c=0;c<winCols;c++){
+        if(Math.random() > 0.82){
+          var win = document.createElement('i');
+          win.style.left = (c*13+4)+'px';
+          win.style.bottom = (r*17+6)+'px';
+          win.style.animationDelay = (Math.random()*6)+'s';
+          b.appendChild(win);
+        }
+      }
+    }
+    if(Math.random() > 0.9){
+      var beacon = document.createElement('div');
+      beacon.className = 'beacon';
+      b.appendChild(beacon);
+    }
+    frag.appendChild(b);
+  }
+  container.appendChild(frag);
+}
+buildSkyline(document.getElementById('skyBack'), 26, 60, 180, 'rgba(27,36,56,.9');
+buildSkyline(document.getElementById('skyFront'), 16, 90, 300, 'rgba(21,29,46,.95');
+
+/* =========================================================
+   ROTATEURS (secteur / astuce)
+   ========================================================= */
+function rotateText(el, list, interval){
+  var i = 0;
+  setInterval(function(){
+    i = (i+1) % list.length;
+    el.style.opacity = 0;
+    setTimeout(function(){
+      el.textContent = list[i];
+      el.style.opacity = 1;
+    }, 350);
+  }, interval);
+}
+rotateText(document.getElementById('district'), DISTRICTS, 3200);
+rotateText(document.getElementById('tip'), TIPS, 5200);
+
+/* =========================================================
+   API DE CHARGEMENT GMOD
+   Ces fonctions sont appelées automatiquement par le jeu
+   quand cette page est utilisée via sv_loadingurl.
+   Voir : GMod Wiki > "Creating a Custom Loading Screen"
+   ========================================================= */
+var filesTotal = 0, filesNeeded = 0, apiActive = false;
+
+function setPercent(p){
+  p = Math.max(0, Math.min(100, Math.round(p)));
+  document.getElementById('pct').textContent = p + '%';
+  document.getElementById('barFill').style.width = p + '%';
+}
+function updateProgress(){
+  var pct = filesTotal > 0 ? ((filesTotal - filesNeeded) / filesTotal) * 100 : 0;
+  setPercent(pct);
+  document.getElementById('fileCount').textContent =
+    (filesTotal - filesNeeded) + ' / ' + filesTotal;
+}
+
+window.GameDetails = function(serverName, serverURL, mapName, maxPlayers, steamID, gamemode){
+  apiActive = true;
+  if(serverName){ document.getElementById('brandName').textContent = serverName; }
+  if(gamemode){ document.getElementById('brandTag').textContent = gamemode.toUpperCase(); }
+  document.getElementById('statusText').textContent = 'CONNEXION — ' + (mapName || '');
+};
+window.SetFilesTotal = function(total){
+  apiActive = true;
+  filesTotal = total || 0;
+  updateProgress();
+};
+window.SetFilesNeeded = function(needed){
+  apiActive = true;
+  filesNeeded = needed || 0;
+  updateProgress();
+  if(filesNeeded === 0){
+    document.getElementById('statusText').textContent = 'PRÊT';
+    document.getElementById('fileName').textContent = 'Synchronisation terminée.';
+  }
+};
+window.DownloadingFile = function(fileName){
+  apiActive = true;
+  document.getElementById('fileName').textContent = 'Téléchargement : ' + fileName;
+};
+
+/* =========================================================
+   MODE DÉMO (uniquement si ouvert hors du jeu, ex. navigateur)
+   Simule une progression pour prévisualiser l'écran.
+   ========================================================= */
+setTimeout(function(){
+  if(apiActive) return;
+  var demoFiles = ['materials/city/asphalt.vtf','models/props_c17/door01.mdl',
+                    'sound/ambient/city_traffic.wav','lua/darkrp/config.lua',
+                    'materials/signs/police.vtf','maps/rp_downtown_v4.bsp'];
+  var p = 0;
+  var interval = setInterval(function(){
+    p += Math.random()*9;
+    if(p >= 100){
+      p = 100;
+      document.getElementById('statusText').textContent = 'PRÊT';
+      document.getElementById('fileName').textContent = 'Synchronisation terminée.';
+      clearInterval(interval);
+    } else {
+      document.getElementById('fileName').textContent =
+        'Téléchargement : ' + demoFiles[Math.floor(Math.random()*demoFiles.length)];
+    }
+    setPercent(p);
+    document.getElementById('fileCount').textContent =
+      Math.round(p/100*128) + ' / 128';
+  }, 450);
+}, 700);
+</script>
+</body>
+</html>
